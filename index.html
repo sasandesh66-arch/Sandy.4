@@ -1,1111 +1,1450 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>VerDiA — BloomPen Terra Edition</title>
-  
-  <!-- Typography: Inter & Playfair Display for Apple-esque Luxury Feel -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
-
-  <style>
-    /* ==========================================================================
-       1. CSS VARIABLES & SYSTEM RESET
-       ========================================================================== */
-    :root {
-      --bg-forest: #0D1C15;
-      --bg-forest-light: #162E23;
-      --accent-sage: #8FA89B;
-      --accent-sage-light: #C2D4CB;
-      --text-beige: #EAE3D2;
-      --text-white: #FFFFFF;
-      --text-muted: #A3B0A8;
-      --gold-accent: #D4AF37;
-      
-      --font-heading: 'Playfair Display', Georgia, serif;
-      --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      
-      --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
-      --transition-smooth: all 0.6s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    html, body {
-      width: 100%;
-      height: 100%;
-      background-color: var(--bg-forest);
-      color: var(--text-beige);
-      font-family: var(--font-body);
-      overflow-x: hidden;
-      scroll-behavior: smooth;
-    }
-
-    /* Snap-scroll container for presenter mode */
-    .presentation-container {
-      height: 100vh;
-      overflow-y: scroll;
-      scroll-snap-type: y mandatory;
-      scroll-behavior: smooth;
-    }
-
-    section {
-      height: 100vh;
-      width: 100vw;
-      scroll-snap-align: start;
-      scroll-snap-stop: always;
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 4rem 8vw;
-      overflow: hidden;
-    }
-
-    /* Standardized typography */
-    h1, h2, h3 {
-      font-family: var(--font-heading);
-      color: var(--text-white);
-      font-weight: 400;
-      letter-spacing: -0.02em;
-    }
-
-    .section-tag {
-      font-size: 0.85rem;
-      text-transform: uppercase;
-      letter-spacing: 0.25em;
-      color: var(--accent-sage);
-      margin-bottom: 1.2rem;
-      display: block;
-      font-weight: 600;
-    }
-
-    p {
-      color: var(--text-beige);
-      font-weight: 300;
-      line-height: 1.7;
-    }
-
-    img, video {
-      max-width: 100%;
-      height: auto;
-      user-select: none;
-    }
-
-    /* GPU-accelerated blur-up animation utilities */
-    .reveal {
-      opacity: 0;
-      transform: translateY(30px) scale(0.98);
-      filter: blur(10px);
-      transition: opacity 1s var(--ease-out-expo),
-                  transform 1s var(--ease-out-expo),
-                  filter 1s var(--ease-out-expo);
-    }
-
-    section.active .reveal {
-      opacity: 1;
-      transform: translateY(0) scale(1);
-      filter: blur(0);
-    }
-
-    .delay-1 { transition-delay: 0.15s; }
-    .delay-2 { transition-delay: 0.3s; }
-    .delay-3 { transition-delay: 0.45s; }
-    .delay-4 { transition-delay: 0.6s; }
-
-    /* ==========================================================================
-       2. INTRO OVERLAY (SPLASH SCREEN)
-       ========================================================================== */
-    #intro-overlay {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100vw;
-      height: 100vh;
-      background-color: #000;
-      z-index: 9999;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      transition: opacity 1.2s var(--ease-out-expo), visibility 1.2s;
-    }
-
-    #intro-overlay.fade-out {
-      opacity: 0;
-      visibility: hidden;
-      pointer-events: none;
-    }
-
-    #intro-overlay video {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
-
-    .skip-prompt-wrap {
-      position: absolute;
-      bottom: 2rem;
-      display: flex;
-      align-items: center;
-      gap: 1rem;
-      z-index: 10000;
-    }
-
-    .skip-btn {
-      background: rgba(22, 46, 35, 0.85);
-      color: var(--text-white);
-      border: 1px solid var(--accent-sage);
-      padding: 0.6rem 1.4rem;
-      border-radius: 20px;
-      cursor: pointer;
-      font-size: 0.85rem;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      backdrop-filter: blur(8px);
-      transition: var(--transition-smooth);
-    }
-
-    .skip-btn:hover {
-      background: var(--accent-sage);
-      color: var(--bg-forest);
-    }
-
-    .skip-prompt {
-      font-size: 0.8rem;
-      letter-spacing: 0.15em;
-      text-transform: uppercase;
-      color: rgba(255, 255, 255, 0.6);
-      background: rgba(0, 0, 0, 0.4);
-      padding: 0.6rem 1rem;
-      border-radius: 20px;
-      backdrop-filter: blur(5px);
-      border: 1px solid rgba(255,255,255,0.1);
-    }
-
-    /* ==========================================================================
-       3. NAVIGATION & PRESENTER HUD
-       ========================================================================== */
-    .top-nav {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      padding: 2rem 4rem;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      z-index: 100;
-      pointer-events: none;
-    }
-
-    /* INCREASED LOGO SIZE FOR HIGH STAGE VISIBILITY */
-    .top-nav .brand-logo {
-      height: 64px;
-      pointer-events: auto;
-      transition: transform 0.3s ease;
-    }
-
-    .presenter-hud {
-      position: fixed;
-      bottom: 2rem;
-      right: 3rem;
-      background: rgba(22, 46, 35, 0.75);
-      backdrop-filter: blur(12px);
-      border: 1px solid rgba(143, 168, 155, 0.2);
-      padding: 0.6rem 1.2rem;
-      border-radius: 40px;
-      display: flex;
-      align-items: center;
-      gap: 1.2rem;
-      z-index: 100;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.3);
-    }
-
-    .hud-counter {
-      font-size: 0.85rem;
-      font-weight: 600;
-      letter-spacing: 0.1em;
-      color: var(--accent-sage);
-    }
-
-    .hud-controls {
-      display: flex;
-      gap: 0.5rem;
-    }
-
-    .hud-btn {
-      background: transparent;
-      border: none;
-      color: var(--text-white);
-      cursor: pointer;
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: background 0.3s;
-    }
-
-    .hud-btn:hover {
-      background: rgba(255, 255, 255, 0.1);
-    }
-
-    .key-hints {
-      position: fixed;
-      bottom: 2rem;
-      left: 3rem;
-      font-size: 0.75rem;
-      color: rgba(234, 227, 210, 0.4);
-      z-index: 100;
-      letter-spacing: 0.05em;
-      pointer-events: none;
-    }
-
-    /* ==========================================================================
-       4. SECTION SPECIFIC STYLES
-       ========================================================================== */
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>S & A Tuitions | Mathematics Assessment — Linear Equations (Exercise 7A)</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
-    /* Hero Section */
-    .hero-layout {
-      display: grid;
-      grid-template-columns: 1.1fr 0.9fr;
-      align-items: center;
-      width: 100%;
-      max-width: 1300px;
-      gap: 4rem;
-    }
+    <style>
+        :root {
+            --primary: #0f172a;        /* Deep Midnight Slate */
+            --primary-mid: #1e293b;
+            --accent: #d97706;         /* Warm Royal Amber/Gold */
+            --accent-dark: #b45309;
+            --accent-soft: #fef3c7;
+            --gold-gradient: linear-gradient(135deg, #f59e0b 0%, #d97706 50%, #b45309 100%);
+            --whatsapp-green: #16a34a;
+            --whatsapp-hover: #15803d;
+            --bg-canvas: #f1f5f9;
+            --card-bg: #ffffff;
+            --text-main: #334155;
+            --text-heading: #0f172a;
+            --border-color: #e2e8f0;
+            --success: #10b981;
+            --danger: #ef4444;
+            --shadow-luxury: 0 25px 50px -12px rgba(15, 23, 42, 0.12);
+            --transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
 
-    .hero-title {
-      font-size: clamp(3rem, 5vw, 5.5rem);
-      line-height: 1.05;
-      margin-bottom: 1.5rem;
-    }
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
 
-    .hero-tagline {
-      font-size: clamp(1.2rem, 2vw, 1.8rem);
-      color: var(--accent-sage-light);
-      font-style: italic;
-      font-family: var(--font-heading);
-      margin-bottom: 2rem;
-    }
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: radial-gradient(circle at top right, #e2e8f0 0%, #f8fafc 45%, #f1f5f9 100%);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
 
-    .hero-img-wrap {
-      width: 100%;
-      display: flex;
-      justify-content: center;
-      position: relative;
-    }
+        /* Header */
+        header {
+            background: linear-gradient(90deg, #0f172a 0%, #1e1b4b 100%);
+            color: white;
+            padding: 1.25rem 2rem;
+            box-shadow: 0 4px 25px rgba(15, 23, 42, 0.18);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            border-bottom: 3px solid var(--accent);
+        }
 
-    .hero-img-wrap img {
-      max-height: 70vh;
-      filter: drop-shadow(0 20px 40px rgba(0,0,0,0.5));
-    }
+        .header-container {
+            max-width: 1150px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
 
-    /* Problem Section */
-    .problem-content {
-      max-width: 900px;
-      text-align: center;
-    }
+        .brand-logo {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
 
-    .stat-callout {
-      font-size: clamp(4rem, 8vw, 9rem);
-      font-family: var(--font-heading);
-      color: var(--accent-sage);
-      line-height: 1;
-      margin: 1.5rem 0;
-      font-weight: 600;
-    }
+        .brand-icon-wrap {
+            width: 48px;
+            height: 48px;
+            border-radius: 14px;
+            background: rgba(245, 158, 11, 0.15);
+            border: 1px solid rgba(245, 158, 11, 0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
 
-    /* Product Reveal Section */
-    .reveal-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      align-items: center;
-      gap: 4rem;
-      max-width: 1300px;
-      width: 100%;
-    }
+        .brand-icon-wrap i {
+            font-size: 1.5rem;
+            color: #fbbf24;
+        }
 
-    .floating-product {
-      animation: float 6s ease-in-out infinite;
-      text-align: center;
-    }
+        .brand-text h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.65rem;
+            font-weight: 700;
+            letter-spacing: 0.4px;
+            background: linear-gradient(to right, #ffffff, #e2e8f0);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
 
-    @keyframes float {
-      0%, 100% { transform: translateY(0px) rotate(0deg); }
-      50% { transform: translateY(-18px) rotate(1deg); }
-    }
+        .brand-text p {
+            font-size: 0.75rem;
+            color: #fbbf24;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-weight: 700;
+        }
 
-    .feature-cards {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 1.5rem;
-    }
+        .timer-badge {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 0.6rem 1.3rem;
+            border-radius: 50px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 700;
+            font-size: 1.15rem;
+            color: #f8fafc;
+            backdrop-filter: blur(10px);
+            transition: var(--transition);
+        }
 
-    .card {
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid rgba(143, 168, 155, 0.15);
-      padding: 1.8rem;
-      border-radius: 12px;
-      backdrop-filter: blur(10px);
-      transition: var(--transition-smooth);
-    }
+        .timer-badge.warning {
+            background: rgba(239, 68, 68, 0.2);
+            border-color: #ef4444;
+            color: #fca5a5;
+            animation: pulseUrgent 1s infinite;
+        }
 
-    .card:hover {
-      background: rgba(255, 255, 255, 0.06);
-      border-color: var(--accent-sage);
-      transform: translateY(-4px);
-    }
+        .timer-badge i {
+            color: #fbbf24;
+        }
 
-    .card h4 {
-      color: var(--text-white);
-      margin-bottom: 0.5rem;
-      font-size: 1.1rem;
-    }
+        .timer-badge.warning i {
+            color: #ef4444;
+        }
 
-    .card p {
-      font-size: 0.88rem;
-      color: var(--text-muted);
-    }
+        @keyframes pulseUrgent {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.04); }
+        }
 
-    /* Interactive Details Section */
-    .details-interactive {
-      position: relative;
-      max-width: 1100px;
-      width: 100%;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-    }
+        /* Main Container */
+        .main-wrapper {
+            max-width: 920px;
+            width: 92%;
+            margin: 2.5rem auto;
+            flex: 1;
+        }
 
-    .details-img-container {
-      position: relative;
-      width: 100%;
-      max-width: 800px;
-      text-align: center;
-    }
+        /* Card System */
+        .card {
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 3rem;
+            box-shadow: var(--shadow-luxury);
+            border: 1px solid rgba(226, 232, 240, 0.9);
+            position: relative;
+            animation: fadeIn 0.5s ease-out forwards;
+        }
 
-    .hotspot {
-      position: absolute;
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      background: var(--accent-sage);
-      border: 2px solid var(--text-white);
-      cursor: pointer;
-      box-shadow: 0 0 15px rgba(143, 168, 155, 0.8);
-      transition: transform 0.3s;
-    }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(16px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
 
-    .hotspot::after {
-      content: '';
-      position: absolute;
-      top: -6px; left: -6px; right: -6px; bottom: -6px;
-      border-radius: 50%;
-      border: 1px solid var(--accent-sage);
-      animation: pulse 2s infinite;
-    }
+        /* Welcome Screen */
+        .badge-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--accent-soft);
+            color: var(--accent-dark);
+            padding: 0.45rem 1rem;
+            border-radius: 50px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 1rem;
+        }
 
-    @keyframes pulse {
-      0% { transform: scale(1); opacity: 1; }
-      100% { transform: scale(1.8); opacity: 0; }
-    }
+        #welcome-screen h2 {
+            font-family: 'Playfair Display', serif;
+            font-size: 2.3rem;
+            color: var(--text-heading);
+            margin-bottom: 0.5rem;
+            text-align: center;
+        }
 
-    .hotspot:hover {
-      transform: scale(1.2);
-    }
+        #welcome-screen .subtitle {
+            text-align: center;
+            color: #64748b;
+            margin-bottom: 2.2rem;
+            font-size: 1.05rem;
+        }
 
-    /* Hotspot positions on close-up image */
-    .hs-nib { top: 25%; left: 18%; }
-    .hs-body { top: 45%; left: 45%; }
-    .hs-capsule { top: 72%; left: 78%; }
+        .stats-strip {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
 
-    .hotspot-card {
-      position: absolute;
-      width: 260px;
-      background: rgba(13, 28, 21, 0.95);
-      border: 1px solid var(--accent-sage);
-      padding: 1.2rem;
-      border-radius: 8px;
-      opacity: 0;
-      pointer-events: none;
-      transition: var(--transition-smooth);
-      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
-      z-index: 10;
-    }
+        .stat-pill-box {
+            background: #f8fafc;
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 1rem;
+            text-align: center;
+        }
 
-    .hotspot:hover + .hotspot-card,
-    .hotspot-card:hover {
-      opacity: 1;
-      pointer-events: auto;
-    }
+        .stat-pill-box .val {
+            font-size: 1.35rem;
+            font-weight: 800;
+            color: var(--primary);
+        }
 
-    /* How It Works Section */
-    .process-flow {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 2rem;
-      max-width: 1200px;
-      width: 100%;
-      margin-top: 3rem;
-    }
+        .stat-pill-box .lbl {
+            font-size: 0.8rem;
+            color: #64748b;
+            font-weight: 600;
+            text-transform: uppercase;
+            margin-top: 2px;
+        }
 
-    .process-step {
-      background: rgba(22, 46, 35, 0.4);
-      border: 1px solid rgba(143, 168, 155, 0.1);
-      padding: 3rem 2rem;
-      border-radius: 16px;
-      text-align: center;
-      position: relative;
-    }
+        .instructions-box {
+            background: #f8fafc;
+            border-left: 4px solid var(--accent);
+            padding: 1.4rem 1.6rem;
+            border-radius: 0 14px 14px 0;
+            margin-bottom: 2rem;
+        }
 
-    .step-num {
-      font-family: var(--font-heading);
-      font-size: 3.5rem;
-      color: rgba(143, 168, 155, 0.2);
-      position: absolute;
-      top: 1rem;
-      right: 1.5rem;
-    }
+        .instructions-box h4 {
+            color: var(--primary);
+            margin-bottom: 0.75rem;
+            font-size: 1.05rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
 
-    .step-title {
-      font-size: 1.5rem;
-      color: var(--text-white);
-      margin-bottom: 1rem;
-    }
+        .instructions-box ul {
+            list-style: none;
+        }
 
-    /* Growth Story & Video Showcase Sections */
-    .video-showcase {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      align-items: center;
-      gap: 4rem;
-      max-width: 1300px;
-      width: 100%;
-    }
+        .instructions-box li {
+            margin-bottom: 0.5rem;
+            font-size: 0.94rem;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            color: #475569;
+            line-height: 1.45;
+        }
 
-    .video-frame {
-      border-radius: 16px;
-      overflow: hidden;
-      border: 1px solid rgba(143, 168, 155, 0.3);
-      box-shadow: 0 20px 50px rgba(0,0,0,0.6);
-      background: #000;
-      aspect-ratio: 16/9;
-    }
+        .instructions-box li i {
+            color: var(--accent);
+            margin-top: 4px;
+            font-size: 0.85rem;
+        }
 
-    .video-frame video {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
+        .form-group {
+            margin-bottom: 1.75rem;
+        }
 
-    /* Packaging Section */
-    .packaging-layout {
-      display: grid;
-      grid-template-columns: 0.9fr 1.1fr;
-      align-items: center;
-      gap: 4rem;
-      max-width: 1200px;
-      width: 100%;
-    }
+        .form-group label {
+            display: block;
+            font-weight: 700;
+            margin-bottom: 0.6rem;
+            color: var(--text-heading);
+            font-size: 0.95rem;
+        }
 
-    /* Comparison Matrix Section */
-    .comparison-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 2.5rem;
-      max-width: 1000px;
-      width: 100%;
-      margin-top: 2rem;
-    }
+        .form-group input {
+            width: 100%;
+            padding: 1rem 1.25rem;
+            border: 2px solid var(--border-color);
+            border-radius: 12px;
+            font-size: 1.05rem;
+            font-family: inherit;
+            transition: var(--transition);
+            background: #fff;
+        }
 
-    .comp-card {
-      padding: 3rem 2.5rem;
-      border-radius: 16px;
-      backdrop-filter: blur(10px);
-    }
+        .form-group input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 4px rgba(217, 119, 6, 0.12);
+        }
 
-    .comp-card.bad {
-      background: rgba(255, 255, 255, 0.02);
-      border: 1px solid rgba(255, 100, 100, 0.15);
-    }
+        .btn-luxury {
+            background: var(--gold-gradient);
+            color: white;
+            border: none;
+            width: 100%;
+            padding: 1.1rem;
+            font-size: 1.05rem;
+            font-weight: 700;
+            border-radius: 14px;
+            cursor: pointer;
+            transition: var(--transition);
+            box-shadow: 0 10px 25px -5px rgba(217, 119, 6, 0.4);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
 
-    .comp-card.good {
-      background: rgba(22, 46, 35, 0.8);
-      border: 1px solid var(--accent-sage);
-      box-shadow: 0 10px 40px rgba(0,0,0,0.3);
-    }
+        .btn-luxury:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 15px 30px -5px rgba(217, 119, 6, 0.5);
+        }
 
-    .comp-card h3 {
-      font-size: 1.6rem;
-      margin-bottom: 1.5rem;
-      display: flex;
-      align-items: center;
-      gap: 0.8rem;
-    }
+        /* Quiz Interface */
+        #quiz-screen {
+            display: none;
+        }
 
-    .comp-list {
-      list-style: none;
-    }
+        /* Question Navigator Grid */
+        .q-palette {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1.25rem;
+            border-bottom: 1px solid var(--border-color);
+        }
 
-    .comp-list li {
-      margin-bottom: 1rem;
-      display: flex;
-      align-items: center;
-      gap: 0.8rem;
-      font-size: 1rem;
-    }
+        .q-dot {
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            border: 1.5px solid var(--border-color);
+            background: #fff;
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: #64748b;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
 
-    /* Brand Story Section */
-    .brand-story-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 2rem;
-      max-width: 1100px;
-      width: 100%;
-      margin-top: 3rem;
-    }
+        .q-dot:hover {
+            border-color: var(--accent);
+            color: var(--accent-dark);
+        }
 
-    .dna-item {
-      text-align: center;
-      padding: 2rem;
-      background: rgba(255,255,255,0.02);
-      border-radius: 12px;
-      border: 1px solid rgba(143, 168, 155, 0.1);
-    }
+        .q-dot.answered {
+            background: #fef3c7;
+            border-color: #f59e0b;
+            color: #92400e;
+        }
 
-    .dna-icon {
-      font-size: 2.5rem;
-      margin-bottom: 1rem;
-      display: block;
-    }
+        .q-dot.active {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: #fff;
+            transform: scale(1.08);
+        }
 
-    /* Final Vision Section */
-    .final-content {
-      text-align: center;
-      max-width: 850px;
-    }
+        .quiz-progress-bar {
+            width: 100%;
+            height: 7px;
+            background: var(--border-color);
+            border-radius: 4px;
+            margin-bottom: 1.5rem;
+            overflow: hidden;
+        }
 
-    .final-logo {
-      height: 90px;
-      margin-bottom: 2.5rem;
-    }
+        .quiz-progress-fill {
+            height: 100%;
+            background: var(--gold-gradient);
+            width: 0%;
+            transition: width 0.35s ease;
+        }
 
-    .final-quote {
-      font-size: clamp(2.2rem, 4vw, 3.8rem);
-      font-family: var(--font-heading);
-      line-height: 1.2;
-      color: var(--text-white);
-      margin-bottom: 2rem;
-    }
+        .question-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            font-size: 0.85rem;
+            color: #64748b;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+        }
 
-    /* RESPONSIVE DESIGN */
-    @media (max-width: 900px) {
-      .top-nav .brand-logo {
-        height: 48px;
-      }
-      .hero-layout, .reveal-grid, .video-showcase, .packaging-layout, .comparison-grid {
-        grid-template-columns: 1fr;
-        gap: 2rem;
-      }
-      .process-flow, .brand-story-grid {
-        grid-template-columns: 1fr;
-      }
-      section {
-        padding: 6rem 5vw 4rem;
-        height: auto;
-        min-height: 100vh;
-      }
-      .presentation-container {
-        scroll-snap-type: none;
-      }
-      .feature-cards {
-        grid-template-columns: 1fr;
-      }
-      .key-hints {
-        display: none;
-      }
-    }
-  </style>
+        .question-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--text-heading);
+            margin-bottom: 0.75rem;
+            line-height: 1.5;
+        }
+
+        .equation-display {
+            background: #f8fafc;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 1.25rem 1.5rem;
+            margin-bottom: 1.8rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.35rem;
+            font-weight: 700;
+            color: #0f172a;
+            text-align: center;
+            letter-spacing: 0.5px;
+        }
+
+        /* Fraction Styling */
+        .frac {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            vertical-align: middle;
+            margin: 0 4px;
+            font-size: 0.92em;
+            line-height: 1.15;
+        }
+        .frac .num {
+            border-bottom: 2px solid currentColor;
+            padding: 0 4px 2px 4px;
+        }
+        .frac .den {
+            padding: 2px 4px 0 4px;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 2.2rem;
+        }
+
+        .option-label {
+            display: flex;
+            align-items: center;
+            padding: 1.1rem 1.3rem;
+            border: 2px solid var(--border-color);
+            border-radius: 14px;
+            cursor: pointer;
+            transition: var(--transition);
+            background: #ffffff;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.05rem;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .option-label:hover {
+            border-color: var(--accent);
+            background: #fffbeb;
+            transform: translateY(-2px);
+        }
+
+        .option-label input[type="radio"] {
+            margin-right: 14px;
+            accent-color: var(--accent);
+            transform: scale(1.2);
+            cursor: pointer;
+        }
+
+        .option-label.selected {
+            border-color: var(--accent);
+            background: #fffbeb;
+            color: #92400e;
+            box-shadow: 0 4px 12px rgba(217, 119, 6, 0.12);
+        }
+
+        .quiz-navigation {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .btn-nav {
+            padding: 0.85rem 1.6rem;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 0.95rem;
+            cursor: pointer;
+            border: 2px solid var(--border-color);
+            background: white;
+            color: var(--text-heading);
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-nav:hover:not(:disabled) {
+            border-color: var(--primary);
+            background: #f8fafc;
+        }
+
+        .btn-nav:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .btn-submit-quiz {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+            border: none;
+            padding: 0.9rem 1.8rem;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 8px 20px -4px rgba(16, 185, 129, 0.4);
+        }
+
+        .btn-submit-quiz:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 24px -4px rgba(16, 185, 129, 0.5);
+        }
+
+        /* Results Screen */
+        #results-screen {
+            display: none;
+        }
+
+        .results-header-container {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .results-header-icon {
+            width: 76px;
+            height: 76px;
+            border-radius: 50%;
+            background: var(--accent-soft);
+            color: var(--accent);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.3rem;
+            margin-bottom: 1rem;
+        }
+
+        #results-screen h2 {
+            font-family: 'Playfair Display', serif;
+            font-size: 2.3rem;
+            color: var(--text-heading);
+            margin-bottom: 0.4rem;
+        }
+
+        .candidate-summary {
+            background: #f8fafc;
+            border: 1px solid var(--border-color);
+            padding: 1rem 1.5rem;
+            border-radius: 12px;
+            margin-bottom: 1.5rem;
+            font-size: 1.05rem;
+            color: var(--text-heading);
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .score-card-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            gap: 1.2rem;
+            margin: 1.5rem 0 2rem 0;
+        }
+
+        .score-metric-card {
+            background: #f8fafc;
+            border: 1px solid var(--border-color);
+            padding: 1.4rem;
+            border-radius: 16px;
+            text-align: center;
+        }
+
+        .score-metric-card h3 {
+            font-size: 1.9rem;
+            color: var(--primary);
+            margin-bottom: 0.25rem;
+            font-weight: 800;
+        }
+
+        .score-metric-card p {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #64748b;
+            font-weight: 700;
+        }
+
+        /* WhatsApp / Teacher Finalize Action Card */
+        .finalize-send-box {
+            background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+            border: 2px solid #86efac;
+            border-radius: 18px;
+            padding: 1.8rem;
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+
+        .finalize-send-box h4 {
+            color: #14532d;
+            font-size: 1.2rem;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .finalize-send-box p {
+            color: #166534;
+            font-size: 0.95rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .btn-whatsapp-finalize {
+            background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+            color: white;
+            border: none;
+            padding: 1.1rem 2rem;
+            font-size: 1.05rem;
+            font-weight: 800;
+            border-radius: 14px;
+            cursor: pointer;
+            transition: var(--transition);
+            box-shadow: 0 10px 25px -5px rgba(22, 163, 74, 0.45);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            text-decoration: none;
+            width: 100%;
+            max-width: 480px;
+        }
+
+        .btn-whatsapp-finalize:hover {
+            background: var(--whatsapp-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 14px 28px -5px rgba(22, 163, 74, 0.55);
+        }
+
+        .secondary-actions {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            margin-top: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .btn-copy-report {
+            background: #ffffff;
+            color: #14532d;
+            border: 1.5px solid #86efac;
+            padding: 0.65rem 1.2rem;
+            border-radius: 10px;
+            font-size: 0.88rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: var(--transition);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-copy-report:hover {
+            background: #f0fdf4;
+        }
+
+        /* Detailed Solution Breakdown */
+        .review-section-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.65rem;
+            color: var(--text-heading);
+            margin: 2rem 0 1.25rem 0;
+            border-bottom: 2px solid var(--border-color);
+            padding-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .review-card {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-left: 5px solid var(--danger);
+            border-radius: 14px;
+            padding: 1.4rem;
+            margin-bottom: 1.2rem;
+        }
+
+        .review-card.correct-card {
+            border-left-color: var(--success);
+            background: #f8fafc;
+        }
+
+        .review-card.all-correct {
+            border-left-color: var(--success);
+            background: #f0fdf4;
+            text-align: center;
+            padding: 2rem;
+        }
+
+        .review-q-num {
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: #64748b;
+            margin-bottom: 0.4rem;
+        }
+
+        .review-q-text {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: var(--text-heading);
+            margin-bottom: 0.9rem;
+        }
+
+        .review-details {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.8rem;
+            margin-bottom: 0.9rem;
+            font-size: 0.95rem;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .wrong-ans {
+            color: var(--danger);
+            font-weight: 700;
+        }
+
+        .correct-ans {
+            color: var(--success);
+            font-weight: 700;
+        }
+
+        .explanation-box {
+            background: #f8fafc;
+            border: 1px solid var(--border-color);
+            padding: 0.95rem 1.1rem;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            color: #334155;
+            line-height: 1.6;
+        }
+
+        .explanation-box b {
+            color: var(--primary);
+        }
+
+        /* Footer */
+        footer {
+            background: #0f172a;
+            color: #94a3b8;
+            text-align: center;
+            padding: 1.4rem;
+            font-size: 0.85rem;
+            border-top: 1px solid rgba(255,255,255,0.08);
+        }
+
+        @media(max-width: 700px) {
+            .card {
+                padding: 1.75rem 1.25rem;
+            }
+            .header-container {
+                flex-direction: column;
+                gap: 0.85rem;
+                text-align: center;
+            }
+            .options-grid {
+                grid-template-columns: 1fr;
+            }
+            .review-details {
+                grid-template-columns: 1fr;
+            }
+            .stats-strip {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
 </head>
 <body>
 
-  <!-- ==========================================================================
-       INTRO OVERLAY (Auto-fade timer + Manual Skip & Start Button)
-       ========================================================================== -->
-  <div id="intro-overlay">
-    <video id="intro-video" autoplay muted playsinline>
-      <source src="assets/14140096_1785265876398524.mp4" type="video/mp4">
-    </video>
-    <div class="skip-prompt-wrap">
-      <button class="skip-btn" id="skip-btn">Start Presentation &rarr;</button>
-      <div class="skip-prompt">Press SPACE to Skip</div>
-    </div>
-  </div>
-
-  <!-- FIXED NAVIGATION & PRESENTER HUD -->
-  <nav class="top-nav">
-    <img src="assets/Picsart_26-07-28_00-56-51-694.png" alt="VerDiA Logo" class="brand-logo">
-  </nav>
-
-  <div class="presenter-hud">
-    <span class="hud-counter" id="hud-counter">01 / 11</span>
-    <div class="hud-controls">
-      <button class="hud-btn" id="prev-btn" title="Previous (Up Arrow)">&#8593;</button>
-      <button class="hud-btn" id="next-btn" title="Next (Down Arrow)">&#8595;</button>
-    </div>
-  </div>
-
-  <div class="key-hints">
-    [&uarr;/&darr;] Navigate &nbsp;|&nbsp; [P] Play/Pause &nbsp;|&nbsp; [F] Fullscreen &nbsp;|&nbsp; [M] Mute &nbsp;|&nbsp; [R] Reset
-  </div>
-
-  <!-- ==========================================================================
-       PRESENTATION SLIDES CONTAINER
-       ========================================================================== -->
-  <main class="presentation-container" id="scroll-container">
-
-    <!-- SLIDE 1: HERO SECTION -->
-    <section id="slide-1" class="active">
-      <div class="hero-layout">
-        <div class="hero-text">
-          <span class="section-tag reveal">Introducing</span>
-          <h1 class="hero-title reveal delay-1">BloomPen<br><i style="font-weight: 300;">Terra Edition</i></h1>
-          <p class="hero-tagline reveal delay-2">"Write Today. Grow Tomorrow."</p>
-          <p class="reveal delay-3" style="max-width: 480px;">
-            The premium plantable pencil designed to bridge human thought and nature's lifecycle. Crafted for the eco-conscious mind.
-          </p>
-        </div>
-        <div class="hero-img-wrap reveal delay-2">
-          <img src="assets/59763.png" alt="VerDiA BloomPen Terra Edition Hero">
-        </div>
-      </div>
-    </section>
-
-    <!-- SLIDE 2: THE PROBLEM -->
-    <section id="slide-2">
-      <div class="problem-content">
-        <span class="section-tag reveal">The Ecological Friction</span>
-        <h2 class="reveal delay-1" style="font-size: clamp(2rem, 3.5vw, 3rem);">Billions of written instruments end up in landfills every year.</h2>
-        <div class="stat-callout reveal delay-2">15 Billion+</div>
-        <p class="reveal delay-3" style="font-size: 1.2rem; max-width: 650px; margin: 0 auto;">
-          Traditional wooden and plastic pencils are treated as disposable linear waste. Knowledge shouldn't leave a footprint of destruction behind.
-        </p>
-      </div>
-    </section>
-
-    <!-- SLIDE 3: PRODUCT REVEAL -->
-    <section id="slide-3">
-      <div class="reveal-grid">
-        <div class="floating-product reveal">
-          <img src="assets/59685-removebg-preview.png" alt="BloomPen Product Render" style="max-height: 65vh;">
-        </div>
-        <div>
-          <span class="section-tag reveal">Sustainable Engineering</span>
-          <h2 class="reveal delay-1" style="font-size: 2.5rem; margin-bottom: 2rem;">Designed to give back to the Earth.</h2>
-          <div class="feature-cards">
-            <div class="card reveal delay-2">
-              <h4>Recycled Wood</h4>
-              <p>Sourced purely from post-industrial cedar fragments without harming standing forests.</p>
+    <!-- Header -->
+    <header>
+        <div class="header-container">
+            <div class="brand-logo">
+                <div class="brand-icon-wrap">
+                    <i class="fa-solid fa-square-root-variable"></i>
+                </div>
+                <div class="brand-text">
+                    <h1>S & A Tuitions</h1>
+                    <p>Mathematics Department</p>
+                </div>
             </div>
-            <div class="card reveal delay-2">
-              <h4>Seed Capsule</h4>
-              <p>Biodegradable cellulose tip protecting non-GMO organic botanical seeds.</p>
+            <div class="timer-badge" id="timer-box" style="display: none;">
+                <i class="fa-solid fa-stopwatch"></i>
+                <span id="time-display">45:00</span>
             </div>
-            <div class="card reveal delay-3">
-              <h4>Sustainable Design</h4>
-              <p>Ergonomic graphite core optimized for extended writing lifespan and smooth draw.</p>
-            </div>
-            <div class="card reveal delay-3">
-              <h4>Educational Impact</h4>
-              <p>Empowering classroom innovation by turning completion into cultivation.</p>
-            </div>
-          </div>
         </div>
-      </div>
-    </section>
+    </header>
 
-    <!-- SLIDE 4: PRODUCT DETAILS (Interactive Hotspots) -->
-    <section id="slide-4">
-    <div style="text-align: center; width: 100%;">
-    <span class="section-tag reveal">Precision Architecture</span>
-    <h2 class="reveal delay-1" style="font-size: 2.2rem; margin-bottom: 2.5rem;">Anatomy of Innovation</h2>
-    
-    <div class="details-interactive reveal delay-2" style="margin: 0 auto;">
-    <div class="details-img-container">
-    <img src="assets/59687-removebg-preview.png" alt="BloomPen Close Up">
-    
-    <!-- Hotspot 1: Graphite Nib -->
-    <div class="hotspot hs-nib"></div>
-    <div class="hotspot-card" style="top: 10%; left: 0%;">
-    <h4 style="color:var(--text-white); margin-bottom: 0.3rem;">Smooth Graphite Core</h4>
-    <p style="font-size: 0.8rem;">Non-toxic, high-density graphite engineered for precision writing without breakage.</p>
+    <!-- Main Container -->
+    <div class="main-wrapper">
+        
+        <!-- WELCOME SCREEN -->
+        <div class="card" id="welcome-screen">
+            <div style="text-align: center;">
+                <span class="badge-pill"><i class="fa-solid fa-calculator"></i> Chapter 7 &bull; Exercise 7A</span>
+            </div>
+            <h2>Linear Equations Assessment</h2>
+            <p class="subtitle">Solving Linear Equations in One Variable — Medium Level MCQs</p>
+            
+            <div class="stats-strip">
+                <div class="stat-pill-box">
+                    <div class="val">20 MCQs</div>
+                    <div class="lbl">Total Questions</div>
+                </div>
+                <div class="stat-pill-box">
+                    <div class="val">45 Mins</div>
+                    <div class="lbl">Time Limit</div>
+                </div>
+                <div class="stat-pill-box">
+                    <div class="val">20 Marks</div>
+                    <div class="lbl">Maximum Score</div>
+                </div>
+            </div>
+
+            <div class="instructions-box">
+                <h4><i class="fa-solid fa-circle-info"></i> Examination Guidelines:</h4>
+                <ul>
+                    <li><i class="fa-solid fa-check"></i> Solve each linear equation carefully on rough paper to find the exact value of the unknown variable.</li>
+                    <li><i class="fa-solid fa-check"></i> You have strictly <strong>45 minutes</strong>. The test will auto-submit when the timer reaches 00:00.</li>
+                    <li><i class="fa-solid fa-check"></i> Use the question palette at the top to jump between questions or review unanswered items before submitting.</li>
+                    <li><i class="fa-solid fa-check"></i> Upon completion, click <strong>"Finalize & Send Result to Teacher"</strong> to send your overall scorecard directly via WhatsApp.</li>
+                </ul>
+            </div>
+
+            <form id="registration-form">
+                <div class="form-group">
+                    <label for="candidate-name"><i class="fa-solid fa-user-graduate"></i> Student Full Name</label>
+                    <input type="text" id="candidate-name" placeholder="Enter your full name..." required autocomplete="off">
+                </div>
+                <button type="submit" class="btn-luxury">
+                    Start Mathematics Test <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </form>
+        </div>
+
+        <!-- QUIZ INTERFACE -->
+        <div class="card" id="quiz-screen">
+            <!-- Quick Question Jump Palette -->
+            <div class="q-palette" id="question-palette"></div>
+
+            <div class="quiz-progress-bar">
+                <div class="quiz-progress-fill" id="progress-bar-fill"></div>
+            </div>
+
+            <div class="question-meta">
+                <span id="question-tracker">Question 1 of 20</span>
+                <span id="question-chapter-tag" style="color: var(--accent-dark);">Two-Step Equations</span>
+            </div>
+
+            <h3 class="question-title" id="question-prompt">Find the value of x:</h3>
+            <div class="equation-display" id="question-equation">3x - 4 = 11</div>
+
+            <div class="options-grid" id="options-container"></div>
+
+            <div class="quiz-navigation">
+                <button class="btn-nav" id="prev-btn" onclick="prevQuestion()" disabled>
+                    <i class="fa-solid fa-arrow-left"></i> Previous
+                </button>
+                <div style="display: flex; gap: 10px;">
+                    <button class="btn-nav" id="next-btn" onclick="nextQuestion()">
+                        Next <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                    <button class="btn-submit-quiz" id="submit-btn" onclick="confirmSubmission()">
+                        Finalize Test <i class="fa-solid fa-circle-check"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- RESULTS SCREEN -->
+        <div class="card" id="results-screen">
+            <div class="results-header-container">
+                <div class="results-header-icon">
+                    <i class="fa-solid fa-trophy"></i>
+                </div>
+                <h2>Assessment Completed</h2>
+                <p class="subtitle">Official Scorecard & Step-by-Step Solution Review</p>
+            </div>
+            
+            <div class="candidate-summary" id="result-candidate-info"></div>
+
+            <div class="score-card-container">
+                <div class="score-metric-card">
+                    <h3 id="res-score">0 / 20</h3>
+                    <p>Total Score</p>
+                </div>
+                <div class="score-metric-card">
+                    <h3 id="res-percentage">0%</h3>
+                    <p>Percentage</p>
+                </div>
+                <div class="score-metric-card">
+                    <h3 id="res-time">0m 0s</h3>
+                    <p>Time Taken</p>
+                </div>
+                <div class="score-metric-card">
+                    <h3 id="res-grade">A+</h3>
+                    <p>Grade / Status</p>
+                </div>
+            </div>
+
+            <!-- Finalize & Send Overall Result to Teacher Number -->
+            <div class="finalize-send-box">
+                <h4><i class="fa-brands fa-whatsapp" style="font-size: 1.4rem; color: #16a34a;"></i> Submit Official Result to Teacher</h4>
+                <p>Click the button below to finalize and send your overall test scorecard directly to your teacher (<strong>+92 300 5255713</strong>).</p>
+                <a id="whatsapp-send-link" href="#" target="_blank" rel="noopener noreferrer" class="btn-whatsapp-finalize">
+                    <i class="fa-brands fa-whatsapp" style="font-size: 1.35rem;"></i> Finalize & Send Overall Result
+                </a>
+                <div class="secondary-actions">
+                    <button type="button" class="btn-copy-report" onclick="copyResultSummary()">
+                        <i class="fa-regular fa-copy"></i> <span id="copy-btn-text">Copy Result Summary</span>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Detailed Solution Breakdown -->
+            <h3 class="review-section-title"><i class="fa-solid fa-square-check"></i> Step-by-Step Mistake Review & Solutions</h3>
+            <div id="mistakes-review-container"></div>
+            
+            <button class="btn-luxury" onclick="location.reload()" style="margin-top: 2rem;">
+                <i class="fa-solid fa-rotate-right"></i> Retake Assessment
+            </button>
+        </div>
+
     </div>
-    
-    <!-- Hotspot 2: Wooden Body -->
-    <div class="hotspot hs-body"></div>
-    <div class="hotspot-card" style="top: 30%; left: 30%;">
-    <h4 style="color:var(--text-white); margin-bottom: 0.3rem;">Sustainably Sourced Cedar</h4>
-    <p style="font-size: 0.8rem;">Chemical-free, polished natural wood body designed for comfortable grip.</p>
-    </div>
-    
-    <!-- Hotspot 3: Seed Capsule -->
-    <div class="hotspot hs-capsule"></div>
-    <div class="hotspot-card" style="top: 55%; left: 60%;">
-    <h4 style="color:var(--text-white); margin-bottom: 0.3rem;">Biodegradable Capsule</h4>
-    <p style="font-size: 0.8rem;">Activates instantly upon exposure to moisture and soil nutrients.</p>
-    </div>
-    </div>
-    </div>
-    </div>
-    </section>
-    
-    <!-- SLIDE 5 (NEW): LOGO ANIMATION EXPLANATION -->
-    <section id="slide-5">
-    <div class="video-showcase">
-    <div>
-    <span class="section-tag reveal">Brand Identity</span>
-    <h2 class="reveal delay-1" style="font-size: 2.8rem; margin-bottom: 1.5rem;">The Genesis of VerDiA</h2>
-    <p class="reveal delay-2" style="font-size: 1.1rem; margin-bottom: 1.5rem;">
-    A unified geometry expressing our core philosophy: combining knowledge with natural life cycles.
-    </p>
-    <p class="reveal delay-3" style="color: var(--accent-sage);">
-    "Connecting Knowledge with Nature."
-    </p>
-    </div>
-    <div class="video-frame reveal delay-2">
-    <video id="logo-meaning-video" muted playsinline preload="auto">
-    <source src="assets/721237798_1785267715441587.mp4" type="video/mp4">
-    </video>
-    </div>
-    </div>
-    </section>
-    
-    <!-- SLIDE 6: HOW IT WORKS -->
-    <section id="slide-6">
-    <div style="max-width: 1200px; width: 100%; text-align: center;">
-    <span class="section-tag reveal">User Experience</span>
-    <h2 class="reveal delay-1" style="font-size: 2.5rem;">The Circular Journey</h2>
-    
-    <div class="process-flow">
-    <div class="process-step reveal delay-1">
-    <span class="step-num">01</span>
-    <h3 class="step-title">Write</h3>
-    <p>Use the BloomPen standardly for sketching, note-taking, and capturing ideas until it reaches its stub.</p>
-    </div>
-    <div class="process-step reveal delay-2">
-    <span class="step-num">02</span>
-    <h3 class="step-title">Plant</h3>
-    <p>Insert the green capsule stub directly into moist soil at a 45-degree angle in sunlight.</p>
-    </div>
-    <div class="process-step reveal delay-3">
-    <span class="step-num">03</span>
-    <h3 class="step-title">Grow</h3>
-    <p>Water regularly. The capsule dissolves within 48 hours, sprouting vibrant herbs or flora.</p>
-    </div>
-    </div>
-    </div>
-    </section>
-    
-    <!-- SLIDE 7: GROWTH STORY (Video Segment) -->
-    <section id="slide-7">
-    <div class="video-showcase">
-    <div>
-    <span class="section-tag reveal">Life Cycle Transformation</span>
-    <h2 class="reveal delay-1" style="font-size: 2.8rem; margin-bottom: 1.5rem;">From Thought to Living Nature.</h2>
-    <p class="reveal delay-2" style="font-size: 1.1rem; margin-bottom: 1.5rem;">
-    Watch the transition unfold. When your pencil reaches the end of its functional life, its secondary journey begins.
-    </p>
-    <p class="reveal delay-3" style="color: var(--accent-sage);">
-    "Decomposition gives way to living flora."
-    </p>
-    </div>
-    <div class="video-frame reveal delay-2">
-    <video id="growth-video" muted playsinline preload="auto">
-    <source src="assets/634969515_1785227179024768.mp4" type="video/mp4">
-    </video>
-    </div>
-    </div>
-    </section>
-    
-    <!-- SLIDE 8: PACKAGING EXPERIENCE -->
-    <section id="slide-8">
-    <div class="packaging-layout">
-    <div class="reveal">
-    <img src="assets/59829.png" alt="VerDiA Packaging Kit" style="max-height: 60vh;">
-    </div>
-    <div>
-    <span class="section-tag reveal">Unboxing Innovation</span>
-    <h2 class="reveal delay-1" style="font-size: 2.5rem; margin-bottom: 1.5rem;">The VerDiA Growth Kit</h2>
-    <p class="reveal delay-2" style="margin-bottom: 1.5rem;">
-    Every edition arrives in 100% biodegradable, seed-infused packaging paper. Unbox a sleek, plastic-free presentation designed to make sustainability feel luxurious.
-    </p>
-    <ul class="reveal delay-3" style="list-style: none; line-height: 2;">
-    <li>&#10003; Minimum 5 Terra Edition Pencils</li>
-    <li>&#10003; Soil Activation Guide included</li>
-    <li>&#10003; Zero synthetic adhesives or plastic foils</li>
-    </ul>
-    </div>
-    </div>
-    </section>
-    
-    <!-- SLIDE 9: WHY BLOOMPEN IS DIFFERENT (Comparison Matrix) -->
-    <section id="slide-9">
-    <div style="text-align: center; width: 100%;">
-    <span class="section-tag reveal">Market Advantage</span>
-    <h2 class="reveal delay-1" style="font-size: 2.5rem;">Why BloomPen Matters</h2>
-    
-    <div class="comparison-grid reveal delay-2" style="margin: 0 auto;">
-    <div class="comp-card bad">
-    <h3><span style="color: #FF6B6B;">&#10007;</span> Traditional Pencil</h3>
-    <ul class="comp-list">
-    <li><span style="color: #FF6B6B;">&bull;</span> Extracted from virgin timber forests</li>
-    <li><span style="color: #FF6B6B;">&bull;</span> Ends as landfilled toxic stub waste</li>
-    <li><span style="color: #FF6B6B;">&bull;</span> Synthetic rubber and metal ferrules</li>
-    <li><span style="color: #FF6B6B;">&bull;</span> Linear consumable mindset</li>
-    </ul>
-    </div>
-    <div class="comp-card good">
-    <h3><span style="color: var(--accent-sage);">&#10004;</span> BloomPen Terra</h3>
-    <ul class="comp-list">
-    <li><span style="color: var(--accent-sage);">&bull;</span> Reclaimed cedar & non-toxic lead</li>
-    <li><span style="color: var(--accent-sage);">&bull;</span> Grows into organic flora after use</li>
-    <li><span style="color: var(--accent-sage);">&bull;</span> 100% compostable capsule core</li>
-    <li><span style="color: var(--accent-sage);">&bull;</span> Circular regenerative ecosystem</li>
-    </ul>
-    </div>
-    </div>
-    </div>
-    </section>
-    
-    <!-- SLIDE 10: BRAND STORY & LOGO DNA -->
-    <section id="slide-10">
-    <div style="text-align: center; max-width: 1100px; width: 100%;">
-    <span class="section-tag reveal">Identity Architecture</span>
-    <h2 class="reveal delay-1" style="font-size: 2.5rem;">The Meaning Behind Our Logo</h2>
-    
-    <div class="brand-story-grid">
-    <div class="dna-item reveal delay-1">
-    <span class="dna-icon">&#9997;</span>
-    <h3 style="margin-bottom: 0.5rem; color: var(--text-white);">Pencil Nib</h3>
-    <p style="font-size: 0.9rem;">Symbolizing <strong>Knowledge</strong>, creativity, human expression, and education.</p>
-    </div>
-    <div class="dna-item reveal delay-2">
-    <span class="dna-icon">&#127811;</span>
-    <h3 style="margin-bottom: 0.5rem; color: var(--text-white);">Leaves</h3>
-    <p style="font-size: 0.9rem;">Symbolizing <strong>Nature</strong>, environmental responsibility, and ecological balance.</p>
-    </div>
-    <div class="dna-item reveal delay-3">
-    <span class="dna-icon">&#127793;</span>
-    <h3 style="margin-bottom: 0.5rem; color: var(--text-white);">Seed</h3>
-    <p style="font-size: 0.9rem;">Symbolizing <strong>Growth</strong>, potential, future impact, and regenerative design.</p>
-    </div>
-    </div>
-    </div>
-    </section>
-    
-    <!-- SLIDE 11: FINAL VISION -->
-    <section id="slide-11">
-    <div class="final-content">
-    <img src="assets/Picsart_26-07-28_00-56-51-694.png" alt="VerDiA Logo" class="final-logo reveal">
-    <h2 class="final-quote reveal delay-1">"Every idea has the power to grow."</h2>
-    <p class="reveal delay-2" style="font-size: 1.2rem; color: var(--accent-sage-light); margin-bottom: 2rem;">
-    Thank you. Join us in shaping a regenerative future.
-    </p>
-    <span class="section-tag reveal delay-3" style="letter-spacing: 0.4em;">VerDiA &bull; Student Innovation 2026</span>
-    </div>
-    </section>
-    
-    </main>
-    
-    <!-- ==========================================================================
-    JAVASCRIPT: CONTROLS, ANIMATIONS & STAGE MECHANICS
-    ========================================================================== -->
+
+    <!-- Footer -->
+    <footer>
+        <p>&copy; 2026 S & A Tuitions. All Rights Reserved. Mathematics Assessment Platform (Chapter 7: Linear Equations).</p>
+    </footer>
+
     <script>
-    document.addEventListener('DOMContentLoaded', () => {
-    // Elements
-    const introOverlay = document.getElementById('intro-overlay');
-    const introVideo = document.getElementById('intro-video');
-    const skipBtn = document.getElementById('skip-btn');
-    const container = document.getElementById('scroll-container');
-    const sections = document.querySelectorAll('section');
-    const hudCounter = document.getElementById('hud-counter');
-    const prevBtn = document.getElementById('prev-btn');
-    const nextBtn = document.getElementById('next-btn');
-    const logoMeaningVideo = document.getElementById('logo-meaning-video');
-    const growthVideo = document.getElementById('growth-video');
-    
-    let currentIndex = 0;
-    let isMuted = false;
-    
-    /* ----------------------------------------------------------------------
-    1. INTRO OVERLAY LOGIC (Auto-fade + Manual Skip Button)
-    ---------------------------------------------------------------------- */
-    const dismissIntro = () => {
-    if (!introOverlay.classList.contains('fade-out')) {
-    introOverlay.classList.add('fade-out');
-    setTimeout(() => introOverlay.remove(), 1200);
-    }
-    };
-    
-    // Auto dismiss after 6.5 seconds max
-    const autoSkipTimer = setTimeout(dismissIntro, 6500);
-    
-    // Dismiss on video end
-    if (introVideo) {
-    introVideo.addEventListener('ended', dismissIntro);
-    }
-    
-    // Manual dismiss on button click or background click
-    if (skipBtn) {
-    skipBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    clearTimeout(autoSkipTimer);
-    dismissIntro();
-    });
-    }
-    
-    introOverlay.addEventListener('click', () => {
-    clearTimeout(autoSkipTimer);
-    dismissIntro();
-    });
-    
-    /* ----------------------------------------------------------------------
-    2. NAVIGATION & HUD UPDATES
-    ---------------------------------------------------------------------- */
-    const updateHUD = (index) => {
-    const formattedCurrent = String(index + 1).padStart(2, '0');
-    const formattedTotal = String(sections.length).padStart(2, '0');
-    hudCounter.textContent = `${formattedCurrent} / ${formattedTotal}`;
-    };
-    
-    const navigateToSlide = (index) => {
-    if (index < 0 || index >= sections.length) return;
-    currentIndex = index;
-    sections[currentIndex].scrollIntoView({ behavior: 'smooth' });
-    };
-    
-    prevBtn.addEventListener('click', () => navigateToSlide(currentIndex - 1));
-    nextBtn.addEventListener('click', () => navigateToSlide(currentIndex + 1));
-    
-    /* ----------------------------------------------------------------------
-    3. OBSERVER FOR SECTION ANIMATIONS & VIDEO TRIGGERING
-    ---------------------------------------------------------------------- */
-    const observerOptions = {
-    root: container,
-    threshold: 0.5
-    };
-    
-    const sectionObserver = new IntersectionObserver((entries) => {
-    entries.forEach(entry => {
-    if (entry.isIntersecting) {
-    entry.target.classList.add('active');
-    
-    // Find index of current active slide
-    const index = Array.from(sections).indexOf(entry.target);
-    currentIndex = index;
-    updateHUD(index);
-    
-    // Handle Slide 5 Video (Logo Meaning)
-    if (entry.target.id === 'slide-5' && logoMeaningVideo) {
-    logoMeaningVideo.currentTime = 0;
-    logoMeaningVideo.play().catch(e => console.log('Autoplay blocked:', e));
-    }
-    
-    // Handle Slide 7 Video (Growth Story)
-    if (entry.target.id === 'slide-7' && growthVideo) {
-    growthVideo.currentTime = 0;
-    growthVideo.play().catch(e => console.log('Autoplay blocked:', e));
-    }
-    } else {
-    // Pause videos when leaving respective sections
-    if (entry.target.id === 'slide-5' && logoMeaningVideo) {
-    logoMeaningVideo.pause();
-    }
-    if (entry.target.id === 'slide-7' && growthVideo) {
-    growthVideo.pause();
-    }
-    }
-    });
-    }, observerOptions);
-    
-    sections.forEach(section => sectionObserver.observe(section));
-    
-    /* ----------------------------------------------------------------------
-    4. KEYBOARD SHORTCUTS (STAGE PRESENTER CONTROLS)
-    ---------------------------------------------------------------------- */
-    document.addEventListener('keydown', (e) => {
-    // Skip intro on Space key if active
-    if (!introOverlay.classList.contains('fade-out') && (e.code === 'Space' || e.code === 'Enter')) {
-    e.preventDefault();
-    clearTimeout(autoSkipTimer);
-    dismissIntro();
-    return;
-    }
-    
-    switch (e.code) {
-    case 'ArrowDown':
-    case 'ArrowRight':
-    case 'Space':
-    e.preventDefault();
-    navigateToSlide(currentIndex + 1);
-    break;
-    
-    case 'ArrowUp':
-    case 'ArrowLeft':
-    e.preventDefault();
-    navigateToSlide(currentIndex - 1);
-    break;
-    
-    case 'KeyP': // [P] Toggle Play/Pause on current video
-    e.preventDefault();
-    const activeVideo = sections[currentIndex].querySelector('video');
-    if (activeVideo) {
-    if (activeVideo.paused) {
-    activeVideo.play().catch(err => console.log(err));
-    } else {
-    activeVideo.pause();
-    }
-    }
-    break;
-    
-    case 'KeyF': // [F] Toggle Fullscreen Mode
-    e.preventDefault();
-    if (!document.fullscreenElement) {
-    document.documentElement.requestFullscreen().catch(err => console.log(err));
-    } else {
-    document.exitFullscreen().catch(err => console.log(err));
-    }
-    break;
-    
-    case 'KeyM': // [M] Toggle Audio Mute across all videos
-    e.preventDefault();
-    isMuted = !isMuted;
-    if (logoMeaningVideo) logoMeaningVideo.muted = isMuted;
-    if (growthVideo) growthVideo.muted = isMuted;
-    if (introVideo) introVideo.muted = isMuted;
-    break;
-    
-    case 'KeyR': // [R] Restart Presentation
-    e.preventDefault();
-    navigateToSlide(0);
-    break;
-    }
-    });
-    });
+        const TEACHER_PHONE = "923005255713";
+        const TOTAL_TIME_SECONDS = 45 * 60; // 45 Minutes
+
+        // Helper for clean HTML fractions
+        const frac = (n, d) => `<span class="frac"><span class="num">${n}</span><span class="den">${d}</span></span>`;
+
+        // 20 Medium-Level Linear Equation MCQs modeled directly on Oxford Exercise 7A
+        const masterQuestions = [
+            {
+                prompt: "Find the value of x:",
+                equation: "9x + 4 = 31",
+                plainEq: "9x + 4 = 31",
+                options: ["x = 3", "x = 4", "x = 27", "x = -3"],
+                answer: 0,
+                topic: "Two-Step Equations",
+                explanation: "Subtract 4 from both sides: 9x = 31 - 4 &rarr; 9x = 27. Divide by 9: x = 27 / 9 = 3."
+            },
+            {
+                prompt: "Find the value of y:",
+                equation: "3 - 7y = -18",
+                plainEq: "3 - 7y = -18",
+                options: ["y = -3", "y = 3", "y = 15/7", "y = -21"],
+                answer: 1,
+                topic: "Two-Step Equations",
+                explanation: "Subtract 3 from both sides: -7y = -18 - 3 &rarr; -7y = -21. Divide by -7: y = (-21) / (-7) = 3."
+            },
+            {
+                prompt: "Solve for x:",
+                equation: "3x - 7 = 4 - 8x",
+                plainEq: "3x - 7 = 4 - 8x",
+                options: ["x = -1", "x = 11/5", "x = 1", "x = -3/11"],
+                answer: 2,
+                topic: "Variables on Both Sides",
+                explanation: "Add 8x to both sides and add 7 to both sides: 3x + 8x = 4 + 7 &rarr; 11x = 11 &rarr; x = 1."
+            },
+            {
+                prompt: "Solve for y:",
+                equation: "30 + 7y = -2y - 6",
+                plainEq: "30 + 7y = -2y - 6",
+                options: ["y = 4", "y = -4", "y = -36/5", "y = 24/9"],
+                answer: 1,
+                topic: "Variables on Both Sides",
+                explanation: "Add 2y and subtract 30 on both sides: 7y + 2y = -6 - 30 &rarr; 9y = -36 &rarr; y = -4."
+            },
+            {
+                prompt: "Find the value of x:",
+                equation: "5(x - 7) = -15",
+                plainEq: "5(x - 7) = -15",
+                options: ["x = -4", "x = 10", "x = 4", "x = -10"],
+                answer: 2,
+                topic: "Equations with Brackets",
+                explanation: "Divide both sides by 5: x - 7 = -3. Add 7 to both sides: x = -3 + 7 = 4."
+            },
+            {
+                prompt: "Find the value of x:",
+                equation: "7(-2x + 4) = -4x",
+                plainEq: "7(-2x + 4) = -4x",
+                options: ["x = 2.8", "x = -2.8", "x = 14/9", "x = 2"],
+                answer: 0,
+                topic: "Equations with Brackets",
+                explanation: "Expand bracket: -14x + 28 = -4x. Add 14x to both sides: 28 = 10x &rarr; x = 28 / 10 = 2.8 (or 2 4/5)."
+            },
+            {
+                prompt: "Solve for y:",
+                equation: "3(2y + 3) = 4y + 3",
+                plainEq: "3(2y + 3) = 4y + 3",
+                options: ["y = 3", "y = -3", "y = -6", "y = 6"],
+                answer: 1,
+                topic: "Brackets on One Side",
+                explanation: "Expand left side: 6y + 9 = 4y + 3. Subtract 4y and 9: 2y = -6 &rarr; y = -3."
+            },
+            {
+                prompt: "Solve for b:",
+                equation: "5(b + 6) = 2(3b - 4)",
+                plainEq: "5(b + 6) = 2(3b - 4)",
+                options: ["b = 22", "b = -38", "b = 38", "b = 34"],
+                answer: 2,
+                topic: "Brackets on Both Sides",
+                explanation: "Expand both sides: 5b + 30 = 6b - 8. Rearrange: 30 + 8 = 6b - 5b &rarr; b = 38."
+            },
+            {
+                prompt: "Find the value of c:",
+                equation: "3(2c + 5) = 4(c - 3)",
+                plainEq: "3(2c + 5) = 4(c - 3)",
+                options: ["c = -13.5", "c = 13.5", "c = -1.5", "c = 1.5"],
+                answer: 0,
+                topic: "Brackets on Both Sides",
+                explanation: "Expand: 6c + 15 = 4c - 12. Subtract 4c and 15: 2c = -27 &rarr; c = -27 / 2 = -13.5."
+            },
+            {
+                prompt: "Solve for x:",
+                equation: "-3(2 - x) = 6x",
+                plainEq: "-3(2 - x) = 6x",
+                options: ["x = 2", "x = -2", "x = -2/3", "x = 2/3"],
+                answer: 1,
+                topic: "Negative Brackets",
+                explanation: "Expand carefully: -6 + 3x = 6x. Subtract 3x from both sides: -6 = 3x &rarr; x = -2."
+            },
+            {
+                prompt: "Find the value of y:",
+                equation: "-3(9y + 2) = 2(-4y - 7)",
+                plainEq: "-3(9y + 2) = 2(-4y - 7)",
+                options: ["y = -8/19", "y = 8/19", "y = 20/19", "y = 19/8"],
+                answer: 1,
+                topic: "Negative Brackets",
+                explanation: "Expand both sides: -27y - 6 = -8y - 14. Add 27y and 14: 8 = 19y &rarr; y = 8/19."
+            },
+            {
+                prompt: "Solve for h:",
+                equation: "3(5 - h) - 2(h - 2) = -1",
+                plainEq: "3(5 - h) - 2(h - 2) = -1",
+                options: ["h = 2.4", "h = -4", "h = 4", "h = 2"],
+                answer: 2,
+                topic: "Multiple Brackets",
+                explanation: "Expand: 15 - 3h - 2h + 4 = -1 &rarr; 19 - 5h = -1. Subtract 19: -5h = -20 &rarr; h = 4."
+            },
+            {
+                prompt: "Find the value of x:",
+                equation: `${frac(1, 3)}x + 3 = 4`,
+                plainEq: "(1/3)x + 3 = 4",
+                options: ["x = 3", "x = 1/3", "x = 21", "x = -3"],
+                answer: 0,
+                topic: "Fractional Coefficients",
+                explanation: "Subtract 3 from both sides: (1/3)x = 1. Multiply both sides by 3: x = 3."
+            },
+            {
+                prompt: "Solve for y:",
+                equation: `15 - ${frac(2, 5)}y = 11`,
+                plainEq: "15 - (2/5)y = 11",
+                options: ["y = 10", "y = -10", "y = 8/5", "y = 65"],
+                answer: 0,
+                topic: "Fractional Coefficients",
+                explanation: "Subtract 15 from both sides: -(2/5)y = -4. Multiply by -5/2: y = (-4) × (-5/2) = 10."
+            },
+            {
+                prompt: "Find the value of y (Decimal Equation):",
+                equation: "4y - 1.9 = 6.3",
+                plainEq: "4y - 1.9 = 6.3",
+                options: ["y = 1.1", "y = 2.05", "y = 2.5", "y = 1.85"],
+                answer: 1,
+                topic: "Decimal Equations",
+                explanation: "Add 1.9 to both sides: 4y = 6.3 + 1.9 = 8.2. Divide by 4: y = 8.2 / 4 = 2.05."
+            },
+            {
+                prompt: "Solve for x:",
+                equation: `x = 12 - ${frac(1, 3)}x`,
+                plainEq: "x = 12 - (1/3)x",
+                options: ["x = 9", "x = 18", "x = 6", "x = 8"],
+                answer: 0,
+                topic: "Fractional Terms",
+                explanation: "Add (1/3)x to both sides: (4/3)x = 12. Multiply by 3/4: x = 12 × 3 / 4 = 9."
+            },
+            {
+                prompt: "Find the value of x:",
+                equation: `${frac("5x + 1", 3)} = 7`,
+                plainEq: "(5x + 1) / 3 = 7",
+                options: ["x = 4", "x = 4.4", "x = 20", "x = 10"],
+                answer: 0,
+                topic: "Algebraic Fractions",
+                explanation: "Multiply both sides by 3: 5x + 1 = 21. Subtract 1: 5x = 20 &rarr; x = 4."
+            },
+            {
+                prompt: "Solve for x:",
+                equation: `${frac("2x - 3", 4)} = ${frac("x - 3", 3)}`,
+                plainEq: "(2x - 3) / 4 = (x - 3) / 3",
+                options: ["x = 1.5", "x = -1.5", "x = 3", "x = -3"],
+                answer: 1,
+                topic: "Cross-Multiplication",
+                explanation: "Cross-multiply: 3(2x - 3) = 4(x - 3) &rarr; 6x - 9 = 4x - 12. Subtract 4x and add 9: 2x = -3 &rarr; x = -1.5."
+            },
+            {
+                prompt: "Find the value of x:",
+                equation: `${frac(12, "x + 3")} = 2`,
+                plainEq: "12 / (x + 3) = 2",
+                options: ["x = 3", "x = 6", "x = 9", "x = -3"],
+                answer: 0,
+                topic: "Variable in Denominator",
+                explanation: "Multiply both sides by (x + 3): 12 = 2(x + 3) &rarr; 6 = x + 3 &rarr; x = 3."
+            },
+            {
+                prompt: "Solve for y:",
+                equation: `${frac(2, "y - 2")} = ${frac(3, "y + 6")}`,
+                plainEq: "2 / (y - 2) = 3 / (y + 6)",
+                options: ["y = 18", "y = -18", "y = 6", "y = 12"],
+                answer: 0,
+                topic: "Variable in Denominator",
+                explanation: "Cross-multiply: 2(y + 6) = 3(y - 2) &rarr; 2y + 12 = 3y - 6. Rearrange: 12 + 6 = 3y - 2y &rarr; y = 18."
+            }
+        ];
+
+        let quizQuestions = [];
+        let currentQuestionIndex = 0;
+        let userAnswers = {};
+        let candidateName = "";
+        let timerInterval = null;
+        let timeRemaining = TOTAL_TIME_SECONDS;
+        let finalReportText = "";
+
+        // Start Quiz Handler
+        document.getElementById("registration-form").addEventListener("submit", function(e) {
+            e.preventDefault();
+            const nameInput = document.getElementById("candidate-name").value.trim();
+            if (!nameInput) {
+                alert("Please enter the student's full name to begin.");
+                return;
+            }
+            candidateName = nameInput;
+
+            // Keep questions ordered progressively from medium-easy to medium-challenging (or shuffle options slightly)
+            quizQuestions = masterQuestions.map(q => ({ ...q }));
+
+            document.getElementById("welcome-screen").style.display = "none";
+            document.getElementById("quiz-screen").style.display = "block";
+            document.getElementById("timer-box").style.display = "flex";
+
+            buildPalette();
+            startTimer();
+            loadQuestion();
+        });
+
+        // Build Quick Question Navigation Dots
+        function buildPalette() {
+            const palette = document.getElementById("question-palette");
+            palette.innerHTML = "";
+            quizQuestions.forEach((_, idx) => {
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "q-dot";
+                btn.id = `q-dot-${idx}`;
+                btn.innerText = idx + 1;
+                btn.onclick = () => {
+                    currentQuestionIndex = idx;
+                    loadQuestion();
+                };
+                palette.appendChild(btn);
+            });
+        }
+
+        function updatePalette() {
+            quizQuestions.forEach((_, idx) => {
+                const dot = document.getElementById(`q-dot-${idx}`);
+                if (!dot) return;
+                dot.className = "q-dot";
+                if (userAnswers[idx] !== undefined) {
+                    dot.classList.add("answered");
+                }
+                if (idx === currentQuestionIndex) {
+                    dot.classList.add("active");
+                }
+            });
+        }
+
+        // Countdown Timer (45 Minutes)
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                if (timeRemaining <= 0) {
+                    clearInterval(timerInterval);
+                    alert("Time is up! Your Mathematics assessment is now being finalized.");
+                    submitQuiz();
+                    return;
+                }
+                timeRemaining--;
+                const minutes = Math.floor(timeRemaining / 60);
+                const seconds = timeRemaining % 60;
+                document.getElementById("time-display").innerText =
+                    `${minutes < 10 ? "0" : ""}${minutes}:${seconds < 10 ? "0" : ""}${seconds}`;
+
+                // Highlight timer in red under 5 minutes
+                if (timeRemaining <= 300) {
+                    document.getElementById("timer-box").classList.add("warning");
+                }
+            }, 1000);
+        }
+
+        // Load Active Question
+        function loadQuestion() {
+            const qObj = quizQuestions[currentQuestionIndex];
+            const progressPercent = ((currentQuestionIndex + 1) / quizQuestions.length) * 100;
+            document.getElementById("progress-bar-fill").style.width = `${progressPercent}%`;
+
+            document.getElementById("question-tracker").innerText = `Question ${currentQuestionIndex + 1} of ${quizQuestions.length}`;
+            document.getElementById("question-chapter-tag").innerText = qObj.topic;
+            document.getElementById("question-prompt").innerText = qObj.prompt;
+            document.getElementById("question-equation").innerHTML = qObj.equation;
+
+            const optionsContainer = document.getElementById("options-container");
+            optionsContainer.innerHTML = "";
+
+            qObj.options.forEach((optText, index) => {
+                const isSelected = userAnswers[currentQuestionIndex] === index;
+                const label = document.createElement("label");
+                label.className = `option-label ${isSelected ? "selected" : ""}`;
+                label.innerHTML = `
+                    <input type="radio" name="question-option" value="${index}" ${isSelected ? "checked" : ""} onchange="selectOption(${index})">
+                    <span>${String.fromCharCode(65 + index)}) ${optText}</span>
+                `;
+                optionsContainer.appendChild(label);
+            });
+
+            document.getElementById("prev-btn").disabled = currentQuestionIndex === 0;
+            if (currentQuestionIndex === quizQuestions.length - 1) {
+                document.getElementById("next-btn").style.display = "none";
+            } else {
+                document.getElementById("next-btn").style.display = "flex";
+            }
+
+            updatePalette();
+        }
+
+        function selectOption(optionIndex) {
+            userAnswers[currentQuestionIndex] = optionIndex;
+            const labels = document.querySelectorAll(".option-label");
+            labels.forEach((lbl, idx) => {
+                lbl.classList.toggle("selected", idx === optionIndex);
+            });
+            updatePalette();
+        }
+
+        function nextQuestion() {
+            if (currentQuestionIndex < quizQuestions.length - 1) {
+                currentQuestionIndex++;
+                loadQuestion();
+            }
+        }
+
+        function prevQuestion() {
+            if (currentQuestionIndex > 0) {
+                currentQuestionIndex--;
+                loadQuestion();
+            }
+        }
+
+        function confirmSubmission() {
+            const answeredCount = Object.keys(userAnswers).length;
+            const unanswered = quizQuestions.length - answeredCount;
+            const msg = unanswered > 0
+                ? `You still have ${unanswered} unanswered question(s). Are you sure you want to finalize your test?`
+                : `Are you sure you want to finalize and view your overall result?`;
+
+            if (confirm(msg)) {
+                submitQuiz();
+            }
+        }
+
+        function getGrade(percentage) {
+            if (percentage >= 90) return { grade: "A+ (Outstanding)", color: "#10b981" };
+            if (percentage >= 80) return { grade: "A (Excellent)", color: "#10b981" };
+            if (percentage >= 70) return { grade: "B (Good)", color: "#0284c7" };
+            if (percentage >= 50) return { grade: "C (Passed)", color: "#d97706" };
+            return { grade: "Needs Practice", color: "#ef4444" };
+        }
+
+        function submitQuiz() {
+            clearInterval(timerInterval);
+
+            let score = 0;
+            let wrongCount = 0;
+            let unansweredCount = 0;
+            let mistakesList = [];
+            let missedNumbers = [];
+
+            const timeSpentSeconds = TOTAL_TIME_SECONDS - timeRemaining;
+            const minutesTaken = Math.floor(timeSpentSeconds / 60);
+            const secondsTaken = timeSpentSeconds % 60;
+            const timeFormatted = `${minutesTaken}m ${secondsTaken}s`;
+
+            quizQuestions.forEach((qObj, idx) => {
+                const userChoice = userAnswers[idx];
+                if (userChoice === qObj.answer) {
+                    score++;
+                } else {
+                    if (userChoice === undefined) unansweredCount++;
+                    else wrongCount++;
+                    missedNumbers.push(`Q${idx + 1}`);
+                    mistakesList.push({
+                        qNumber: idx + 1,
+                        prompt: qObj.prompt,
+                        equation: qObj.equation,
+                        topic: qObj.topic,
+                        userAnswer: userChoice !== undefined
+                            ? `${String.fromCharCode(65 + userChoice)}) ${qObj.options[userChoice]}`
+                            : "Not Answered",
+                        correctAnswer: `${String.fromCharCode(65 + qObj.answer)}) ${qObj.options[qObj.answer]}`,
+                        explanation: qObj.explanation
+                    });
+                }
+            });
+
+            const totalQ = quizQuestions.length;
+            const percentage = Math.round((score / totalQ) * 100);
+            const gradeInfo = getGrade(percentage);
+            const todayStr = new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+
+            // Populate Results UI
+            document.getElementById("result-candidate-info").innerHTML = `
+                <span><i class="fa-solid fa-user-graduate" style="color: var(--accent);"></i> Student: <b>${escapeHtml(candidateName)}</b></span>
+                <span><i class="fa-regular fa-calendar" style="color: var(--accent);"></i> Date: <b>${todayStr}</b></span>
+            `;
+
+            document.getElementById("res-score").innerText = `${score} / ${totalQ}`;
+            document.getElementById("res-percentage").innerText = `${percentage}%`;
+            document.getElementById("res-time").innerText = timeFormatted;
+
+            const gradeEl = document.getElementById("res-grade");
+            gradeEl.innerText = gradeInfo.grade.split(" ")[0];
+            gradeEl.style.color = gradeInfo.color;
+
+            // Construct WhatsApp Final Overall Result Message to 923005255713
+            const missedSummary = missedNumbers.length > 0 ? missedNumbers.join(", ") : "None (100% Score!)";
+            finalReportText =
+`*S & A TUITIONS — OFFICIAL TEST RESULT*
+*Subject:* Mathematics (Linear Equations — Ex 7A)
+*Student Name:* ${candidateName}
+*Date:* ${todayStr}
+
+*OVERALL SCORECARD:*
+• *Total Score:* ${score} / ${totalQ}
+• *Percentage:* ${percentage}%
+• *Grade:* ${gradeInfo.grade}
+• *Time Taken:* ${timeFormatted} (out of 45m)
+• *Correct:* ${score} | *Wrong:* ${wrongCount} | *Skipped:* ${unansweredCount}
+• *Questions Missed:* ${missedSummary}`;
+
+            const whatsappUrl = `https://wa.me/${TEACHER_PHONE}?text=${encodeURIComponent(finalReportText)}`;
+            document.getElementById("whatsapp-send-link").href = whatsappUrl;
+
+            // Render Mistake Review Cards
+            const reviewContainer = document.getElementById("mistakes-review-container");
+            reviewContainer.innerHTML = "";
+
+            if (mistakesList.length === 0) {
+                reviewContainer.innerHTML = `
+                    <div class="review-card all-correct">
+                        <i class="fa-solid fa-award" style="font-size: 3rem; color: var(--success); margin-bottom: 0.8rem;"></i>
+                        <h3 style="color: var(--text-heading); margin-bottom: 0.4rem;">Perfect 20 / 20 Score!</h3>
+                        <p style="color: #475569;">Flawless work! Every single linear equation was solved accurately. Click the green button above to send your result to your teacher.</p>
+                    </div>
+                `;
+            } else {
+                mistakesList.forEach(item => {
+                    const card = document.createElement("div");
+                    card.className = "review-card";
+                    card.innerHTML = `
+                        <div class="review-q-num">Question #${item.qNumber} &bull; ${item.topic}</div>
+                        <div class="review-q-text">${item.prompt} <span style="font-family: 'JetBrains Mono', monospace; color: var(--primary); margin-left: 6px;">${item.equation}</span></div>
+                        <div class="review-details">
+                            <div>Your Choice: <span class="wrong-ans">${item.userAnswer}</span></div>
+                            <div>Correct Answer: <span class="correct-ans">${item.correctAnswer}</span></div>
+                        </div>
+                        <div class="explanation-box">
+                            <b>Step-by-Step Solution:</b> ${item.explanation}
+                        </div>
+                    `;
+                    reviewContainer.appendChild(card);
+                });
+            }
+
+            document.getElementById("quiz-screen").style.display = "none";
+            document.getElementById("timer-box").style.display = "none";
+            document.getElementById("results-screen").style.display = "block";
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+
+        function copyResultSummary() {
+            if (!finalReportText) return;
+            navigator.clipboard.writeText(finalReportText).then(() => {
+                const btnText = document.getElementById("copy-btn-text");
+                btnText.innerText = "Copied to Clipboard!";
+                setTimeout(() => {
+                    btnText.innerText = "Copy Result Summary";
+                }, 2500);
+            });
+        }
+
+        function escapeHtml(text) {
+            return text
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
     </script>
-    </body>
-    </html>           });
-            </script>
-            </body>
-            </html>
+</body>
+</html>
